@@ -1,0 +1,51 @@
+name: Reusable SLSA Build Provenance Attestation
+
+on:
+  workflow_call:
+    inputs:
+      subject-path:
+        description: Path or glob to release artifact(s) to attest (mutually exclusive with subject-name/digest)
+        type: string
+        default: ''
+      subject-name:
+        description: Container image or package name (e.g. us-central1-docker.pkg.dev/org/repo/image)
+        type: string
+        default: ''
+      subject-digest:
+        description: Artifact digest (e.g. sha256:...)
+        type: string
+        default: ''
+
+permissions:
+  id-token: write
+  contents: read
+  attestations: write
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate inputs
+        env:
+          SUBJECT_PATH: ${{ inputs.subject-path }}
+          SUBJECT_NAME: ${{ inputs.subject-name }}
+          SUBJECT_DIGEST: ${{ inputs.subject-digest }}
+        run: |
+          if [ -z "$SUBJECT_PATH" ] && { [ -z "$SUBJECT_NAME" ] || [ -z "$SUBJECT_DIGEST" ]; }; then
+            echo "::error::Provide either subject-path or both subject-name and subject-digest."
+            exit 1
+          fi
+
+      - name: Generate SLSA Build Provenance Attestation (artifact file)
+        if: inputs.subject-path != ''
+        uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 # v2.2.3
+        with:
+          subject-path: ${{ inputs.subject-path }}
+
+      - name: Generate SLSA Build Provenance Attestation (OCI image / digest)
+        if: inputs.subject-path == ''
+        uses: actions/attest-build-provenance@c074443f1aee8d4aeeae555aebba3282517141b2 # v2.2.3
+        with:
+          subject-name: ${{ inputs.subject-name }}
+          subject-digest: ${{ inputs.subject-digest }}

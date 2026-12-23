@@ -1,0 +1,30 @@
+name: Release Checklist
+description: Coordinate a production release or launch milestone
+type: Release
+labels: ["release"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Release Version / Tag
+      placeholder: v2026.12.26
+    validations:
+      required: true
+  - type: input
+    id: target_date
+    attributes:
+      label: Target Release Date (UTC)
+      placeholder: 2026-12-26T05:00:00Z
+    validations:
+      required: true
+  - type: textarea
+    id: checklist
+    attributes:
+      label: Launch Readiness Checklist
+      value: |
+        - [ ] CI & security scans green on target commit
+        - [ ] Staging verification passed
+        - [ ] Rollback procedure verified
+        - [ ] Release tag & notes prepared
+    validations:
+      required: true
