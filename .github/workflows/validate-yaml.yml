@@ -1,0 +1,48 @@
+name: Validate Org Templates & Workflows
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate YAML syntax and SHA pinning
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys, yaml
+
+          files = sorted(glob.glob(".github/**/*.yml", recursive=True) + glob.glob(".github/**/*.yaml", recursive=True))
+          assert files, "No YAML files found"
+          for path in files:
+              with open(path) as f:
+                  data = yaml.safe_load(f)
+              assert data is not None, f"Empty YAML: {path}"
+              print(f"OK YAML: {path}")
+
+          sha_re = re.compile(r"@[0-9a-f]{40}$")
+          for wf in sorted(glob.glob(".github/workflows/*.yml")):
+              with open(wf) as f:
+                  data = yaml.safe_load(f)
+              for job_name, job in (data.get("jobs") or {}).items():
+                  if isinstance(job, dict) and isinstance(job.get("uses"), str):
+                      ref = job["uses"]
+                      if not ref.startswith("./") and not sha_re.search(ref):
+                          print(f"ERROR: Unpinned job uses in {wf} ({job_name}): {ref}", file=sys.stderr)
+                          sys.exit(1)
+                  for step in (job.get("steps") or []) if isinstance(job, dict) else []:
+                      if isinstance(step, dict) and isinstance(step.get("uses"), str):
+                          ref = step["uses"]
+                          if not ref.startswith("./") and not sha_re.search(ref):
+                              print(f"ERROR: Unpinned step uses in {wf} ({job_name}): {ref}", file=sys.stderr)
+                              sys.exit(1)
+                          print(f"OK SHA-pinned: {wf} ({job_name}) -> {ref}")
+          PY

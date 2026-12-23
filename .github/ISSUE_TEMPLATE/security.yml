@@ -1,0 +1,26 @@
+name: Security Remediation
+description: Track an internal security hardening item or alert remediation (NEVER paste live secrets)
+type: Security
+labels: ["security"]
+body:
+  - type: markdown
+    attributes:
+      value: "**Reminder:** Never paste live credentials, tokens, or unpatched public exploit details here. Use Private Vulnerability Reporting for public repositories."
+  - type: dropdown
+    id: source
+    attributes:
+      label: Finding Source
+      options:
+        - CodeQL / Code Scanning
+        - Dependabot / CVE
+        - Secret Scanning
+        - Security Audit / Hardening
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Remediation Scope
+      description: Alert IDs, affected paths, and target fix.
+    validations:
+      required: true
